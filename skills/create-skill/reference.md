@@ -1,97 +1,77 @@
 # Skill authoring reference
 
-Companion to SKILL.md. Load this only when you need the full field set, substitution variables, or advanced patterns.
+Companion to `SKILL.md`. Load this only when you need the full Hermes frontmatter set, template variables, inline shell preprocessing, or packaging layout.
 
 ## Frontmatter fields
 
-All fields are optional; only `description` is recommended.
+`name` and `description` are required; all other fields are optional.
 
 | Field | Purpose |
 |---|---|
-| `name` | Display name in listings; defaults to the directory name. Does NOT change the command name (only a plugin-root SKILL.md is the exception). |
-| `description` | What it does + when to use. Drives auto-invocation. Omitted → first paragraph of the body. Merged with `when_to_use` and truncated to 1536 chars in the listing — lead with the top use case. |
-| `when_to_use` | Trigger phrases / example requests, appended to `description` (counts toward the 1536-char limit). |
-| `argument-hint` | Autocomplete hint, e.g. `[issue-number]`. |
-| `arguments` | Named positional params for `$name` substitution; space-separated string or YAML list. |
-| `disable-model-invocation` | `true` = Claude won't auto-load it; manual `/name` only. Also keeps it out of preloaded subagents. |
-| `user-invocable` | `false` = hidden from the `/` menu (pure background knowledge). |
-| `allowed-tools` | Tools used without per-call approval while the skill is active. |
-| `disallowed-tools` | Tools removed from the pool while active (cleared on next message). |
-| `model` | Model used while the skill is active (this turn only). |
-| `effort` | `low` / `medium` / `high` / `xhigh` / `max`. |
-| `context` | `fork` = run the skill body as a subagent prompt (no access to your conversation history). |
-| `agent` | With `context: fork`, the subagent type (`Explore` / `Plan` / `general-purpose` / custom). |
-| `hooks` | Hooks bound to this skill's lifecycle. |
-| `paths` | Glob(s); only auto-activate when matching files are being worked on. |
-| `shell` | `bash` (default) or `powershell`. |
+| `name` | Lowercase kebab-case skill identifier (≤64 chars), matching the directory name. Exposed automatically as `/<slug>` (or `/skill <name>` on built-in collision). |
+| `description` | Agent-facing discovery contract. One trigger-first, period-terminated sentence, ≤60 chars for the default prompt index (`skills.index_desc_limit`, hard frontmatter cap 1,024 chars). |
+| `platforms` | Hard OS gate (`linux`, `macos`, `windows`). Absent = all platforms. |
+| `environments` | Offer-time relevance gate (`docker`, `kanban`, `s6`). Explicit loads still work. |
+| `requires_apps` | Offer-time gate requiring registered app declarations to be available. |
+| `deps` | `pm` tool dependencies ensured when the skill loads. |
+| `required_environment_variables` | Env vars checked/captured on load before execution. |
+| `required_credential_files` | Host credential files checked/registered on load. |
+| `metadata.hermes.tags` | Discovery tags for catalog search. |
+| `metadata.hermes.related_skills` | Sibling or companion skill names. |
+| `metadata.hermes.config` | Logical `skills.config.<key>` declarations (`key`, `description`, optional `default`, `prompt`) injected into the skill message. |
 
-## Who can invoke
+## Invocation behavior
 
-| Frontmatter | You | Claude | When the body loads |
-|---|---|---|---|
-| (default) | ✅ | ✅ | description resident; body loads on call |
-| `disable-model-invocation: true` | ✅ | ❌ | description NOT in context; body loads when you call it |
-| `user-invocable: false` | ❌ | ✅ | description resident; body loads when Claude calls it |
+- Every enabled skill is indexed by `name` + `description` and exposed as `/<name>`.
+- Foreign manual-only fields (`disable-model-invocation: true`, `user-invocable: false`) are ignored by Hermes; control auto-discovery with a narrow description instead.
+- Other skills and the model load a skill via `skill_view(name)` or its support files via `skill_view(name, file_path=...)`.
+- Slash invocation appends any trailing text as `User instruction: <text>` rather than substituting `$ARGUMENTS`.
 
-## String substitution
+## Template variables
+
+Expanded in `SKILL.md` when `skills.template_vars` is enabled (on by default; unexpanded in linked companion files):
 
 | Variable | Meaning |
 |---|---|
-| `$ARGUMENTS` | All passed args (if absent from the body, appended as `ARGUMENTS: <value>`). |
-| `$ARGUMENTS[N]` / `$N` | 0-based positional arg (`$0` = first). |
-| `$name` | Named arg declared in `arguments`, mapped by position. |
-| `${CLAUDE_SESSION_ID}` | Current session ID. |
-| `${CLAUDE_EFFORT}` | Current effort level. |
-| `${CLAUDE_SKILL_DIR}` | The SKILL.md directory — reference companion scripts regardless of cwd. |
+| `${HERMES_SKILL_DIR}` | Absolute path to the skill directory — reference bundled scripts regardless of cwd. |
+| `${HERMES_SESSION_ID}` | Current session ID (left literal when no session ID is bound). |
 
-Positional args use shell-style quoting: `/my-skill "hello world" second` → `$0`=`hello world`, `$1`=`second`. Escape a literal `$` with a backslash (`\$1.00`).
+## Inline shell preprocessing
 
-## Dynamic context injection
+`` !`<command>` `` runs a single-line shell command with the skill directory as cwd *before* the body reaches the model (capped at 4,000 chars of output):
 
-`` !`<command>` `` runs a shell command *before* the content reaches Claude and inlines the output (preprocessing — not Claude executing):
-
-```yaml
----
-name: pr-summary
-allowed-tools: Bash(gh *)
----
-## PR context
-- Diff: !`gh pr diff`
-- Changed files: !`gh pr diff --name-only`
-```
-
-- Substituted once in the source; output is inserted as plain text and not re-scanned.
-- Inline form only fires when `!` is at line start or after whitespace.
-- Use a ` ```! ` fenced block for multi-line commands.
+- **Off by default:** runs only when `skills.inline_shell: true` is configured and never on community-trust hub skills.
+- Prefer explicit tool commands in the body unless preprocessing is specifically configured and needed.
 
 ## Companion files
 
-Put large reference docs / API specs / example sets in separate files and load them on demand:
+Put large reference docs, reusable templates, static assets, and executable scripts in the standard support directories:
 
 ```text
 my-skill/
-├── SKILL.md          # overview + navigation
-├── reference.md      # loaded when needed
-├── examples.md       # loaded when needed
-└── scripts/helper.py # executed, not loaded into context
+├── SKILL.md           # overview, ordered steps, pointers
+├── references/        # branch-specific markdown loaded via skill_view
+├── templates/         # reusable output templates
+├── assets/            # static files
+└── scripts/helper.py  # executed via ${HERMES_SKILL_DIR}/scripts/helper.py
 ```
 
-Reference them so Claude knows what each holds and when to load it:
+Point explicitly to every companion file in `SKILL.md` so the agent knows when to load it and direct URL installs include it. `skill_view(name, file_path=...)` rejects `..` traversal; reference sibling skills by name rather than `../sibling/...`.
 
-```markdown
-## Additional resources
-- For full API details, see [reference.md](reference.md)
-```
+## Save locations and precedence
 
-## Save locations
+| Tier | Path | Notes |
+|---|---|---|
+| Project (highest) | `./.hermes/skills/<name>/SKILL.md` or `./.agents/skills/<name>/SKILL.md` | Loads only when the Git root is trusted (`hermes skills trust`). |
+| Local profile | `$HERMES_HOME/skills/[<category>/]<name>/SKILL.md` | Default target for `skill_manage(action="create")`. |
+| Custom create dir | Configured `skills.create_dir` | Overrides default write target for `skill_manage`. |
+| External (lowest) | Configured `skills.external_dirs` | Shared read-only collections; edit in their canonical source repo. |
 
-| Scope | Path |
-|---|---|
-| Personal (all your projects) | `~/.claude/skills/<name>/SKILL.md` |
-| Project (this repo only) | `./.claude/skills/<name>/SKILL.md` |
-
-Precedence on a name clash: Enterprise > Personal > Project; any level can override a bundled skill.
+Precedence on a name clash: **trusted project > local profile > `skills.create_dir` > `skills.external_dirs`**. Same-tier collisions refuse to guess and require a path-qualified load name.
 
 ## Testing
 
-"Triggered" ≠ "did the right thing." Test both: that it fires on the natural phrasing, and that the output matches intent. Compare a fresh session with the skill enabled vs. disabled on the same prompts.
+1. Call `skill_view(name)` to verify parsing, rendered `${HERMES_SKILL_DIR}`, and `linked_files`.
+2. Run `hermes skills list` to confirm discovery in the target profile.
+3. Run `/reload skills` to refresh slash dispatch in a live session, then test `/<name>`.
+4. Verify natural-language discovery in a **fresh session** — the prompt skill index is cached for the conversation and `/reload skills` does not rebuild it.

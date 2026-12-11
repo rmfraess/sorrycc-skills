@@ -1,6 +1,6 @@
 # Screenshot questions
 
-Give the reviewer (a fresh subagent) only the brief and the screenshot paths. Not the code.
+Give the reviewer (a fresh subagent via `delegate_task`) only the brief in `context` and the screenshot paths in `images` (up to 8 per call). Not the code.
 
 Prompt to send:
 

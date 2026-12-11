@@ -1,55 +1,59 @@
 ---
 name: create-skill
-description: "Scaffold a new Claude Code skill directory and SKILL.md. Use for /create-skill."
+description: Use to scaffold a new Hermes skill directory and SKILL.md.
 disable-model-invocation: true
-argument-hint: '[global] [skill description...]'
+argument-hint: '[project|path] [skill description...]'
 ---
 
-Create a new skill for the user.
+Create a new Hermes Agent skill for the user from the instruction passed with this invocation.
+
+If `writing-great-hermes-skills` or `writing-for-agents` is available, load it with `skill_view` and follow its rubric.
 
 ## Instructions
 
-1. **Determine save location**: Check the first argument token(s).
-   - `global` → save to `~/.claude/skills/<skill-name>/SKILL.md`, and treat the remaining tokens as the skill description.
-   - A destination naming the cc-skills repo (e.g. `to ~/Projects/cc-skills`) → save to `~/Projects/cc-skills/.claude/skills/<skill-name>/` (skills live under `.claude/skills/`, NOT the repo root). Follow that repo's `CLAUDE.md`: gen-image is the reference template, no secrets in committed files (public repo), and finish with its "Adding a skill" checklist (`.sync-targets.json` + `bun run sync` + `bun run readme`).
-   - Otherwise, save to `./.claude/skills/<skill-name>/SKILL.md` (project scope), and treat all tokens as the skill description.
+1. **Determine save location and write path**: Check the first argument token(s).
+   - `project` → write to `./.hermes/skills/<skill-name>/SKILL.md` (or `./.agents/skills/<skill-name>/SKILL.md`) with `write_file`. Remind the user that project-local skills load only after `hermes skills trust` adds the repo root to `skills.trusted_project_dirs`.
+   - Explicit repo or collection path → write the canonical `<path>/<skill-name>/SKILL.md` with `write_file`. Never use `skill_manage` for repo-owned or external collection skills.
+   - Otherwise (default, active profile user-local) → create via `skill_manage(action="create", name=..., category=..., content=...)`, which writes into the active profile's `$HERMES_HOME/skills/` (or configured `skills.create_dir`).
 
-   The **command name comes from the directory name** (`my-skill/` → `/my-skill`), not from the `name` field.
+   The **slash command** (`/<slug>`) comes from frontmatter `name` (defaulting to the directory name). A collision with a core Hermes command falls back to `/skill <name>`.
 
-2. **Decide the skill type** — this drives the frontmatter:
-   - **Reference skill** (conventions, domain knowledge, style guides): loaded inline alongside the conversation. Leave it model-invocable.
-   - **Task skill** (deploy, commit, codegen, multi-step actions): add `disable-model-invocation: true` so it only runs as `/name` and Claude never fires it on its own — especially for anything with side effects.
+2. **Design invocation for Hermes**:
+   - Every enabled Hermes skill is indexed by `name` and `description` and automatically exposed as `/<name>`.
+   - Hermes does not enforce foreign explicit-only flags such as `disable-model-invocation: true`. Keep discovery narrow by writing a sharp, trigger-first description instead.
 
-3. **Gather information** (use arguments if provided, otherwise ask):
-   - Skill name (directory name → the command)
-   - Description (most important — see the rule below)
-   - Body / instructions
-   - Any optional frontmatter the skill actually needs (see reference.md)
+3. **Gather information** (use the user's instruction if provided, otherwise ask):
+   - Skill name (lowercase kebab-case, ≤64 chars, matching directory name)
+   - Description (the discovery contract — see rule below)
+   - Body / instructions and checkable completion criteria
+   - Any optional Hermes frontmatter actually needed (see [reference.md](reference.md))
 
-   **description is the field that decides auto-loading.** Pack in (a) what it does, (b) when to use it, (c) the trigger words a user would naturally type — lead with the top use case. `description` + `when_to_use` are merged and **truncated to 1536 chars** in the skill listing, so front-load the essentials. If there are many trigger phrases, split them into a `when_to_use` field.
+   **`description` decides prompt-index discovery.** Write one trigger-first sentence, period-terminated, **≤60 characters** (Hermes clips longer descriptions at a word boundary in the prompt index; `skill_manage(action="create")` enforces the index budget; frontmatter hard cap is 1,024 chars).
 
-4. **Create the skill directory and SKILL.md.** Only `description` is recommended; every other field is optional (`name` defaults to the directory name). Minimal frontmatter:
+4. **Create the skill directory and `SKILL.md`.** `name` and `description` are required. Minimal frontmatter:
    ```yaml
    ---
-   name: <skill-name>            # display name only; usually = directory name
-   description: <what it does + when to use + the words a user would actually say>
-   # disable-model-invocation: true   # task skills / side effects — run only as /command
-   # argument-hint: '<args>'          # autocomplete hint if it takes arguments
-   # allowed-tools: Bash(git commit *) ...   # pre-approve only the tools it needs
-   # paths: ["**/*.ts"]               # auto-activate only when matching files are touched
-   # user-invocable: false            # hide from / menu for pure background knowledge
+   name: <skill-name>
+   description: Use when <trigger>. <behavior>.
+   # platforms: [linux, macos, windows]
+   # environments: [docker, kanban]
+   # requires_apps: [app-slug]
+   # deps: [cli-package]
+   # metadata:
+   #   hermes:
+   #     tags: [tag1, tag2]
+   #     related_skills: [other-skill]
    ---
    ```
-   For the full field set (`when_to_use`, `arguments`, `disallowed-tools`, `model`, `effort`, `context`/`agent`, `hooks`, `shell`), string-substitution variables, dynamic context injection, and the companion-file pattern, see [reference.md](reference.md).
+   For the full Hermes field set (`metadata.hermes.config`, readiness fields), template variables, inline shell preprocessing, and companion-file layout, see [reference.md](reference.md) (`skill_view(name="create-skill", file_path="reference.md")`).
 
-5. **Keep the body lean.** Say WHAT to do, not why. Once loaded, the rendered SKILL.md stays resident across turns, so write standing instructions, not one-shot steps. Keep it under ~500 lines; move big reference/examples/long scripts into companion files and load them on demand. Reference scripts via `${CLAUDE_SKILL_DIR}/foo.sh`, never a hardcoded `.claude/skills` path.
+5. **Keep the body lean.** Say WHAT to do and when each step is complete. Move large reference docs, templates, assets, and scripts into `references/`, `templates/`, `assets/`, or `scripts/` and point to each explicitly so `skill_view(name, file_path=...)` can load it on demand. Reference bundled scripts via `${HERMES_SKILL_DIR}/scripts/foo.sh` (expanded when `skills.template_vars` is enabled), never a hardcoded profile path.
 
-6. **After creating, suggest a test**: try the natural phrasing (auto-trigger) and the direct `/skill-name` (manual) — confirm it both fires and does the right thing.
+6. **Verify after creating**:
+   - Read back with `skill_view(name)` and check `hermes skills list`.
+   - Run `/reload skills` to refresh slash commands in an active session, then test `/<skill-name>`.
+   - Test natural-language discovery in a **fresh session** (the prompt skill index is cached for the life of a conversation).
 
 ## Important
 
-Propose the complete SKILL.md draft and the exact save path first. Create the directory and write the files only after the user confirms. If the skill's intent, name, or scope is unclear, ask before drafting.
-
-## Arguments
-
-$ARGUMENTS
+Propose the complete `SKILL.md` draft and the exact save path first. Create the directory and write the files only after the user confirms. If the skill's intent, name, or scope is unclear, ask before drafting.

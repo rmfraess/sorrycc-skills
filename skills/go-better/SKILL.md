@@ -1,13 +1,13 @@
 ---
 name: go-better
-description: "Polish the product in this repo for one round: fix the worst friction with parallel subagents, then merge and push. Use for /go-better."
+description: Use to polish a repo's worst friction via parallel agents.
 disable-model-invocation: true
 argument-hint: '[agents=3]'
 ---
 
 # go-better
 
-Each run is one round. You are the coordinator: you plan, start subagents, merge and keep the log. The subagents write the code. Don't use AskUserQuestion; make each decision yourself and write the reason down.
+Each run is one round. You are the coordinator: you plan, start subagents, merge and keep the log. The subagents write the code. Make each decision yourself and write the reason down instead of asking the user.
 
 Subagents per round: the first argument if it is a number, else 3.
 
@@ -52,9 +52,9 @@ List the files each target will likely change, and keep the lists from overlappi
 
 ## 3. Fan out
 
-For each target, create a worktree on a new branch `go-better/<short-name>` from the base branch. Then start one subagent per target with the Agent tool, all in one message so they run at once. Don't set a model or effort; use the defaults. Each prompt holds:
+For each target, create a worktree on a new branch `go-better/<short-name>` from the base branch. Then start one subagent per target in one `delegate_task` call (one entry per target in `tasks` so they run in parallel). Omit `option` to use the default model. Each task holds:
 
-- the contents of `${CLAUDE_SKILL_DIR}/subagent.md`
+- the contents of `${HERMES_SKILL_DIR}/subagent.md` (or load via `skill_view(name="go-better", file_path="subagent.md")`)
 - its worktree path and branch
 - its target, its friction entries and its file list
 - the project notes from the log, and the last round's handoffs for nearby areas

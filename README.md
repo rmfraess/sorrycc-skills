@@ -1,43 +1,24 @@
 # Skills
 
-A collection of my custom agent skills, distributed as a Claude Code plugin marketplace.
+A collection of sorrycc's agent skills, adapted for Hermes Agent. Upstream: [sorrycc/skills](https://github.com/sorrycc/skills).
 
 ## Install
 
-### Via plugin marketplace (recommended)
-
-```
-/plugin marketplace add sorrycc/skills
-/plugin install cc-skills@cc-skills
-```
-
-Then run `/skills` to see everything that's available.
-
-To pick up new skills later:
-
-```
-/plugin marketplace update cc-skills
-```
-
-### Via npx
-
-```bash
-npx skills add sorrycc/skills
-```
+Add the `skills/` directory of a checkout to a Hermes profile's `skills.external_dirs` in `config.yaml`, then run `hermes skills list` to confirm that the skills load. Each skill is also available as `/<name>`.
 
 ## Skills
 
 | Skill | Description |
 |-------|-------------|
-| [ambition](skills/ambition/SKILL.md) | Make a task far more ambitious, then rewrite the prompt. |
-| [create-skill](skills/create-skill/SKILL.md) | Scaffold a new Claude Code skill directory and SKILL.md. |
-| [eval-skill](skills/eval-skill/SKILL.md) | Eval a skill or a change to it with blind runs and cross-family judges, then promote, trim or reject. |
-| [frontend-rails](skills/frontend-rails/SKILL.md) | Build or polish a frontend page with a ready-made theme, then gate it in a browser. [Demo](https://sorrycc.github.io/frontend-rails/examples/) |
-| [go-better](skills/go-better/SKILL.md) | Polish the product in this repo for one round: fix the worst friction with parallel subagents, then merge and push. Repeat with `/loop 2h /go-better`. |
-| [go-faster](skills/go-faster/SKILL.md) | Make an app or website 10-100x faster on every path users wait on, proven by benchmarks. |
-| [prune-complexity](skills/prune-complexity/SKILL.md) | Cut accidental complexity 3-10x with strict types, exhaustive unions and behavior-preserving refactors. |
-| [prune-dead](skills/prune-dead/SKILL.md) | Delete everything with no live path from a real entry point. |
-| [prune-tests](skills/prune-tests/SKILL.md) | Cut the test suite to the smallest set that kills every mutant it kills today. |
+| [ambition](skills/ambition/SKILL.md) | Use to deepen a task with a higher bar and rewrite prompts. |
+| [create-skill](skills/create-skill/SKILL.md) | Use to scaffold a new Hermes skill directory and SKILL.md. |
+| [eval-skill](skills/eval-skill/SKILL.md) | Use to eval a skill with blind runs and cross-family judges. |
+| [frontend-rails](skills/frontend-rails/SKILL.md) | Use to build or polish a frontend page with browser gating. [Demo](https://sorrycc.github.io/frontend-rails/examples/) |
+| [go-better](skills/go-better/SKILL.md) | Use to polish a repo's worst friction via parallel agents. |
+| [go-faster](skills/go-faster/SKILL.md) | Use to make an app 10-100x faster, proven by benchmarks. |
+| [prune-complexity](skills/prune-complexity/SKILL.md) | Use to cut accidental complexity 3-10x with strict types. |
+| [prune-dead](skills/prune-dead/SKILL.md) | Use to delete dead code with no live path from entry points. |
+| [prune-tests](skills/prune-tests/SKILL.md) | Use to prune redundant tests using a mutant kill matrix. |
 
 ## License
 

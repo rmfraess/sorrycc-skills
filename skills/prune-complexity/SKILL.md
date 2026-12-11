@@ -1,6 +1,6 @@
 ---
 name: prune-complexity
-description: "Cut accidental complexity 3-10x with strict types, exhaustive unions and behavior-preserving refactors. Use for /prune-complexity."
+description: Use to cut accidental complexity 3-10x with strict types.
 disable-model-invocation: true
 ---
 

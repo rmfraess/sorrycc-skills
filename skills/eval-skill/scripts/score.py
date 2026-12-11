@@ -19,7 +19,7 @@ rubric = open(f"{D}/rubric.md").read()
 W = {k: int(w) for k, w in re.findall(r"^- (\w+) \(w(\d+)\)", rubric, re.M)}
 G = re.findall(r"^- (\w+) \(gate\)", rubric, re.M)
 tasks = [l for l in open(f"{D}/{SET}.txt").read().splitlines() if l.strip()]
-judges = [l.strip().replace(":", "_") for l in open(f"{D}/judges.txt") if l.strip()]
+judges = [l.strip().replace(":", "_").replace("/", "_") for l in open(f"{D}/judges.txt") if l.strip()]
 mean = lambda xs: st.mean(xs) if xs else float("nan")
 T95 = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31, 9: 2.26, 10: 2.23, 15: 2.13, 20: 2.09, 30: 2.04}
 

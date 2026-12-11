@@ -1,6 +1,6 @@
 ---
 name: go-faster
-description: "Make an app or website 10-100x faster on every path users wait on, proven by benchmarks. Use for /go-faster."
+description: Use to make an app 10-100x faster, proven by benchmarks.
 disable-model-invocation: true
 ---
 

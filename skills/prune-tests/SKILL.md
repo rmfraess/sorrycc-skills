@@ -1,6 +1,6 @@
 ---
 name: prune-tests
-description: "Cut the test suite to the smallest set that kills every mutant it kills today. Use for /prune-tests."
+description: Use to prune redundant tests using a mutant kill matrix.
 disable-model-invocation: true
 ---
 

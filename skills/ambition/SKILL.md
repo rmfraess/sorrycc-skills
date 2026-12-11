@@ -1,6 +1,6 @@
 ---
 name: ambition
-description: "Make a task far more ambitious, then rewrite the prompt. Use for /ambition."
+description: Use to deepen a task with a higher bar and rewrite prompts.
 disable-model-invocation: true
 ---
 

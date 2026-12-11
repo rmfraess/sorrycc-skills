@@ -1,6 +1,6 @@
 ---
 name: frontend-rails
-description: "Build or polish a frontend page with a ready-made theme, then gate it in a browser. Use for /frontend-rails."
+description: Use to build or polish a frontend page with browser gating.
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ You don't have to invent a look, and you don't have to guess whether the page fe
 
 Order of importance, always: the page solves the problem, then it is easy to use, then it looks good. Polish never covers a broken interaction.
 
-`SKILL_DIR` below means the folder this file is in.
+`SKILL_DIR` below is `${HERMES_SKILL_DIR}`. Load companion markdown files with `skill_view(name="frontend-rails", file_path="<path>")`.
 
 ## Which job is this?
 
@@ -81,11 +81,11 @@ Screenshots land in `.gate/` next to the page: one per width, one per state, `br
 
 ## 7. Look at the screenshots
 
-Start a subagent with fresh context. Give it only the brief and the screenshot paths from `.gate/`, not the code. Ask it the questions in `gate/vision-questions.md` for this page type. Fix every answer that points to a problem, then run the gate once more.
+Start a fresh subagent via `delegate_task`. Pass the screenshot paths from `.gate/` in `images` (up to 8 per call; batch if more) and only the brief in `context`, not the code. Ask it the questions in `gate/vision-questions.md` for this page type. Fix every answer that points to a problem, then run the gate once more.
 
 ## 8. Walk the main task as a first-time user
 
-Start another fresh subagent and follow `gate/walkthrough.md`. It gets the main task from step 2 and a browser it drives through `gate/walk.mjs`. It never sees the code. Fix every place it hesitated or got stuck. Skip this step for reports.
+Start another fresh subagent via `delegate_task` and follow `gate/walkthrough.md` (substitute the resolved `SKILL_DIR` path into its prompt). It gets the main task from step 2 and a browser it drives through `gate/walk.mjs`. It never sees the code. Fix every place it hesitated or got stuck. Skip this step for reports.
 
 ## 9. When it still isn't right, show three
 

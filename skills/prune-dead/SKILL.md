@@ -1,6 +1,6 @@
 ---
 name: prune-dead
-description: "Delete everything with no live path from a real entry point. Use for /prune-dead."
+description: Use to delete dead code with no live path from entry points.
 disable-model-invocation: true
 ---
 
