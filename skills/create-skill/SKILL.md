@@ -7,7 +7,7 @@ argument-hint: '[project|path] [skill description...]'
 
 Create a new Hermes Agent skill for the user from the instruction passed with this invocation.
 
-If `writing-great-hermes-skills` or `writing-for-agents` is available, load it with `skill_view` and follow its rubric.
+If `writing-for-agents` is available, load it with `skill_view` and follow its rubric.
 
 ## Instructions
 
